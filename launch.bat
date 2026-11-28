@@ -81,11 +81,21 @@ echo [OK] Python 3.13 disponible.
 :: 3. Verifier R / installer les packages requis (MASS, randcorr)
 ::    rpy2 est une dependance du projet et necessite R sur Windows.
 :: ============================================================
-where Rscript >nul 2>&1
-if not errorlevel 1 goto :r_found
+set "R_HOME="
+set "RSCRIPT="
+
+:: Rechercher R sans supposer que Rscript est dans le PATH.
+:: La detection combine R_HOME, Rscript, la base de registre R-core
+:: (HKCU/HKLM, vues 64/32 bits) et les emplacements d'installation courants.
+for /f "tokens=1,* delims=|" %%A in ('powershell -NoProfile -ExecutionPolicy Bypass -Command "$found=$null; $root=$null; if($env:R_HOME){$rr=$env:R_HOME; foreach($c in @((Join-Path $rr 'bin\x64\Rscript.exe'),(Join-Path $rr 'bin\Rscript.exe'))){if(Test-Path $c){$found=$c;$root=$rr;break}}}; if(-not $found){try{$c=(Get-Command Rscript.exe -ErrorAction Stop).Source;if(Test-Path $c){$found=$c;$m=[regex]::Match($c,'(?i)^(.+?)\\bin(?:\\x64)?\\Rscript\\.exe$');if($m.Success){$root=$m.Groups[1].Value}}}catch{}}; $roots=@('HKCU:\SOFTWARE\R-core\R','HKLM:\SOFTWARE\R-core\R','HKLM:\SOFTWARE\WOW6432Node\R-core\R'); foreach($rk in $roots){if(-not $found -and (Test-Path $rk)){foreach($key in (Get-ChildItem $rk -Recurse -ErrorAction SilentlyContinue)){if(-not $found){$p=(Get-ItemProperty $key.PSPath -Name InstallPath -ErrorAction SilentlyContinue).InstallPath;if($p){foreach($c in @((Join-Path $p 'bin\x64\Rscript.exe'),(Join-Path $p 'bin\Rscript.exe'))){if(Test-Path $c){$found=$c;$root=$p;break}}}}}}}; $bases=@($env:ProgramFiles,[Environment]::GetEnvironmentVariable('ProgramFiles(x86)'),$env:LOCALAPPDATA+'\Programs',$env:SystemDrive+'\R'); foreach($base in $bases){if(-not $found -and $base -and (Test-Path (Join-Path $base 'R'))){foreach($dir in (Get-ChildItem (Join-Path $base 'R') -Directory -Filter 'R-*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)){foreach($c in @((Join-Path $dir.FullName 'bin\x64\Rscript.exe'),(Join-Path $dir.FullName 'bin\Rscript.exe'))){if(Test-Path $c){$found=$c;$root=$dir.FullName;break}};if($found){break}}}}; if($found){Write-Output ($root+'|'+$found)}" 2^>nul') do (
+    set "R_HOME=%%A"
+    set "RSCRIPT=%%B"
+)
+
+if defined RSCRIPT goto :r_found
 
 echo.
-echo [AVERTISSEMENT] R n'est pas installe ou absent du PATH.
+echo [AVERTISSEMENT] R n'est pas installe ou absent des emplacements connus.
 echo   La dependance rpy2 necessite R pour fonctionner.
 echo   Telechargez R : https://cran.r-project.org/bin/windows/base/
 echo.
@@ -101,10 +111,16 @@ echo Repondez par O ou N.
 goto :ask_r
 
 :r_found
-:: R est present : installer automatiquement les packages requis (MASS, randcorr)
+:: Ajouter les binaires R au PATH de cette session : necessaire meme lorsque
+:: R a ete installe mais que l'installateur ne l'a pas ajoute au PATH.
+set "PATH=!R_HOME!\bin\x64;!R_HOME!\bin;!PATH!"
+set "R_HOME=!R_HOME!"
 echo.
+echo [OK] R detecte : !RSCRIPT!
+
+:: R est present : installer automatiquement les packages requis (MASS, randcorr)
 echo [INFO] Installation / verification des packages R requis ^(MASS, randcorr^)...
-Rscript -e "pkgs <- c('MASS','randcorr'); for(p in pkgs){ if(!requireNamespace(p, quietly=TRUE)){ cat('[INFO] Installation du package R :', p, '\n'); install.packages(p, repos='https://cran.r-project.org', quiet=FALSE) } else { cat('[OK] Package R :', p, 'deja installe\n') }}"
+"!RSCRIPT!" -e "pkgs <- c('MASS','randcorr'); for(p in pkgs){ if(!requireNamespace(p, quietly=TRUE)){ cat('[INFO] Installation du package R :', p, '\n'); install.packages(p, repos='https://cran.r-project.org', quiet=FALSE) } else { cat('[OK] Package R :', p, 'deja installe\n') } }"
 if errorlevel 1 (
     echo.
     echo [AVERTISSEMENT] Echec lors de la verification des packages R.
@@ -116,13 +132,14 @@ if errorlevel 1 (
 :: ============================================================
 :: 4. Synchroniser les dependances (uv sync)
 ::    --python 3.13 : syntaxe sans '<' / '>' problematiques
+::    --extra r : installe rpy2, declare comme extra optionnel
 :: ============================================================
 echo.
 echo [INFO] Synchronisation des dependances...
 echo   ^(premiere execution = plusieurs minutes^)
 echo.
 
-uv sync --python 3.13
+uv sync --python 3.13 --extra r
 if errorlevel 1 (
     echo.
     echo [ERREUR] uv sync a echoue.

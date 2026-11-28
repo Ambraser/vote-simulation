@@ -33,7 +33,7 @@ COPY config /app/config
 COPY .streamlit /app/.streamlit
 
 RUN python -m pip install --upgrade pip \
-    && python -m pip install .
+    && python -m pip install ".[r]"
 
 RUN useradd --create-home --shell /bin/bash appuser \
     && mkdir -p /data \
