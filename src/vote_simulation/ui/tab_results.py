@@ -21,6 +21,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
+from vote_simulation.ui.toml_utils import config_fingerprint
+
 # ---------------------------------------------------------------------------
 # Helpers: scan + loading
 # ---------------------------------------------------------------------------
@@ -57,7 +59,10 @@ def _scan_sim_result(base_path: str) -> dict[str, dict[str, list[int]]]:
     if res_root.is_dir():
         import re
 
-        _pat = re.compile(r"^([A-Za-z0-9_]+)_v(\d+)_c(\d+)_i\d+\.parquet$")
+        # Model codes may contain separators such as '-' (for example DDD_BETA_0-5).
+        # Match from the right by separating _v and _c, rather than restricting
+        # the model-code character set.
+        _pat = re.compile(r"^(.+)_v(\d+)_c(\d+)_i\d+\.parquet$")
         for fpath in sorted(res_root.glob("*.parquet")):
             m = _pat.match(fpath.name)
             if not m:
@@ -158,19 +163,25 @@ def _total_result_dir(base_path: str) -> str:
     return str(Path(base_path) / "results" / "_total_result")
 
 
-def _save_total_to_disk(total: Any, base_path: str) -> None:
-    """Persists the total to disk (silently ignores errors)."""
+def _run_total_result_dir(base_path: str, signature: str) -> str:
+    """Run-specific aggregate cache, isolated from every other TOML run."""
+    return str(Path(base_path) / "results" / "_total_result_runs" / signature)
+
+
+def _save_total_to_disk(total: Any, base_path: str, signature: str | None = None) -> None:
+    """Persist an aggregate to a run-specific cache when a signature is known."""
     try:
-        total.save_to_dir(_total_result_dir(base_path))
+        directory = _run_total_result_dir(base_path, signature) if signature else _total_result_dir(base_path)
+        total.save_to_dir(directory)
     except Exception:
         pass
 
 
-def _load_total_from_disk(base_path: str) -> Any | None:
-    """Loads the total from the persisted directory, or returns None."""
+def _load_total_from_disk(base_path: str, signature: str | None = None) -> Any | None:
+    """Load only the aggregate belonging to one TOML configuration fingerprint."""
     from vote_simulation.models.results.total_result import SimulationTotalResult
 
-    d = _total_result_dir(base_path)
+    d = _run_total_result_dir(base_path, signature) if signature else _total_result_dir(base_path)
     if not Path(d).is_dir() or not any(Path(d).glob("*.parquet")):
         return None
     try:
@@ -404,7 +415,12 @@ def render_tab_results() -> None:
         return
 
     cfg: dict = st.session_state["cfg"]
-    base_path = str(Path(cfg.get("output_base_path", "../data/")).resolve())
+    raw_base_path = str(cfg.get("output_base_path", "../data/") or "../data/")
+    base_path_obj = Path(raw_base_path)
+    if not base_path_obj.is_absolute() and st.session_state.get("cfg_base_dir"):
+        base_path_obj = Path(st.session_state["cfg_base_dir"]) / base_path_obj
+    base_path = str(base_path_obj.resolve())
+    run_signature = config_fingerprint(cfg, base_dir=st.session_state.get("cfg_base_dir"))
 
     # Cache of the filesystem scan: avoids re-globbing folders on every rerun.
     # The key is cleared by the Full run button handler, so after each simulation
@@ -414,38 +430,40 @@ def render_tab_results() -> None:
         st.session_state[_scan_key] = _scan_sim_result(base_path)
     structure = st.session_state[_scan_key]
 
+    structure = _filter_structure_for_config(st.session_state[_scan_key], cfg)
+
     if not structure:
-        st.info(f"No results in `{base_path}/sim_result/`.\n\nLaunch a simulation in the **Simulation** tab.")
+        st.info("No results match the active TOML configuration. Run it again with Full run or Simulation.")
         return
 
-    # ── Session cache of the total ──────────────────────────────────────────
-    cache_key = f"_res_total_{base_path}"
+    # Every cache and aggregate is scoped to the active TOML fingerprint.
+    cache_key = f"_res_total_{base_path}_{run_signature}"
 
-    # Priority 1: in-memory result built during the current simulation.
-    # Avoids reading all Parquet files from disk after a Full run.
-    if cache_key not in st.session_state and "sim_total_result" in st.session_state:
-        total_from_sim = st.session_state["sim_total_result"]
-        st.session_state[cache_key] = total_from_sim
-        # Persist to disk so next session loads directly from the saved total.
-        _save_total_to_disk(total_from_sim, base_path)
+    # Priority 1: exact in-memory result returned by the completed Full run.
+    completed_signature = st.session_state.get("completed_run_config_signature")
+    if cache_key not in st.session_state and completed_signature == run_signature:
+        total_from_sim = st.session_state.get("sim_total_result")
+        if total_from_sim is not None:
+            exact = total_from_sim.filter_rules(cfg.get("rule_codes", []))
+            st.session_state[cache_key] = exact
+            _save_total_to_disk(exact, base_path, run_signature)
 
-    # Priority 2: load from the persisted total directory (fast — one parquet
-    # per series with metrics included, no need to re-read all individual iterations).
+    # Priority 2: exact run-specific aggregate persisted on disk.
     if cache_key not in st.session_state:
-        saved = _load_total_from_disk(base_path)
-        if saved is not None and saved.series_count > 0:
-            st.session_state[cache_key] = saved
+        saved = _load_total_from_disk(base_path, run_signature)
+        if saved is not None:
+            exact = saved.filter_rules(cfg.get("rule_codes", []))
+            if exact.series_count > 0:
+                st.session_state[cache_key] = exact
 
-    # Priority 3: load from disk (first display or existing data).
-    # session_cache=st.session_state: each loaded series is also cached
-    # individually → zero double parquet reads in the "Series analysis" tab.
+    # Priority 3: reconstruct only the series combinations declared in the TOML.
     if cache_key not in st.session_state:
-        with st.spinner("Initial loading of all results…"):
+        with st.spinner("Loading results for the active TOML configuration…"):
             loaded = _load_total(base_path, structure, session_cache=st.session_state)
-            st.session_state[cache_key] = loaded
-            # Persist the aggregated total (with metrics) for faster future loads.
-            if loaded.series_count > 0:
-                _save_total_to_disk(loaded, base_path)
+            exact = loaded.filter_rules(cfg.get("rule_codes", []))
+            st.session_state[cache_key] = exact
+            if exact.series_count > 0:
+                _save_total_to_disk(exact, base_path, run_signature)
 
     total: Any = st.session_state[cache_key]
 
@@ -1065,3 +1083,26 @@ def render_tab_results() -> None:
             st.session_state.pop("sim_total_result", None)
             st.success(f"Deletion done ({_del_count} folder(s) removed).")
             st.rerun()
+
+
+def _filter_structure_for_config(
+    structure: dict[str, dict[str, list[int]]],
+    cfg: dict,
+) -> dict[str, dict[str, list[int]]]:
+    """Keep only series combinations declared by the active TOML state."""
+    models = {str(v).strip().upper() for v in cfg.get("generative_models", []) if str(v).strip()}
+    voters = set(int(v) for v in cfg.get("voters", []) or [])
+    candidates = set(int(v) for v in cfg.get("candidates", []) or [])
+
+    filtered: dict[str, dict[str, list[int]]] = {}
+    for model, voter_map in structure.items():
+        if model not in models:
+            continue
+        for voter_text, candidate_list in voter_map.items():
+            voter = int(voter_text)
+            if voter not in voters:
+                continue
+            kept = sorted(set(candidate_list).intersection(candidates))
+            if kept:
+                filtered.setdefault(model, {})[str(voter)] = kept
+    return filtered

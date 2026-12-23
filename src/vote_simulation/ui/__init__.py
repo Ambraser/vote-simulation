@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import os
+import shutil
 import socket
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
-import webbrowser
 from pathlib import Path
 
 
@@ -57,13 +57,42 @@ def _wait_and_open_browser(port: int, process: subprocess.Popen) -> None:
                 with urllib.request.urlopen(url, timeout=1) as resp:
                     if resp.status == 200:
                         time.sleep(0.3)  # Brief extra pause for full readiness
-                        webbrowser.open(f"http://localhost:{port}")
+                        _open_browser_safely(f"http://localhost:{port}")
                         return
             except Exception:
                 pass
         time.sleep(0.3)
     # Timeout reached — open anyway
-    webbrowser.open(f"http://localhost:{port}")
+    _open_browser_safely(f"http://localhost:{port}")
+
+
+def _open_browser_safely(url: str) -> None:
+    """Open a browser directly, skipping known snap-confined wrappers."""
+    browser_names = ("google-chrome", "chromium", "chromium-browser", "firefox", "microsoft-edge")
+
+    for name in browser_names:
+        executable = shutil.which(name)
+        if not executable:
+            continue
+        try:
+            executable_text = Path(executable).read_text(errors="ignore")
+            if "/snap/" in executable_text or "snap-confine" in executable_text:
+                continue
+        except (OSError, UnicodeDecodeError):
+            pass
+
+        try:
+            subprocess.Popen(
+                [executable, url],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            return
+        except OSError:
+            pass
+
+    print(f"[vote-sim-ui] Browser auto-launch unavailable. Open: {url}")
 
 
 def launch() -> None:
@@ -91,6 +120,9 @@ def launch() -> None:
         command.extend(["--server.port", str(port)])
 
     command.extend(extra_args)
+
+    if not any(arg == "--server.headless" or arg.startswith("--server.headless=") for arg in extra_args):
+        command.extend(["--server.headless=true"])
 
     print(f"\n[vote-sim-ui] Demarrage du serveur sur http://localhost:{port}")
     print("[vote-sim-ui] Tapez 'stop' ou 's' puis Entree pour arreter le serveur.")

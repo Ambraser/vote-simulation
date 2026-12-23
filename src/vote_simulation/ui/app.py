@@ -34,7 +34,7 @@ from vote_simulation.ui.tab_config import render_tab_config
 from vote_simulation.ui.tab_generation import _parse_int_list, render_tab_generation
 from vote_simulation.ui.tab_results import render_tab_results
 from vote_simulation.ui.tab_simulation import _FAMILIES, render_tab_simulation
-from vote_simulation.ui.toml_utils import DEFAULT_STATE, state_to_toml, write_temp_toml
+from vote_simulation.ui.toml_utils import config_fingerprint, DEFAULT_STATE, state_to_toml, write_temp_toml
 
 # Start the auto-shutdown watcher (exits when all browser tabs are closed).
 # Called here at module level so it runs on the very first script execution;
@@ -324,7 +324,10 @@ def _render_global_bar() -> None:
             for _k in [k for k in st.session_state if k.startswith("_scan_struct_")]:
                 del st.session_state[_k]
 
-            # Save the source-of-truth state (cfg) for restoration after the run.
+            # Save the source-of-truth state and a stable run identity.
+            run_signature = config_fingerprint(cfg, base_dir=st.session_state.get("cfg_base_dir"))
+            st.session_state["completed_run_config_signature"] = run_signature
+            st.session_state["completed_run_config"] = copy.deepcopy(cfg)
             st.session_state["_cfg_saved_snapshot"] = copy.deepcopy(cfg)
             st.session_state["_cfg_saved_gen_models"] = list(cfg.get("generative_models", []))
             st.session_state["_cfg_saved_rule_codes"] = list(cfg.get("rule_codes", []))

@@ -16,6 +16,8 @@ The UI state is a flat dict with the following keys:
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import os
 import queue
 import tempfile
@@ -196,6 +198,42 @@ DEFAULT_STATE: dict[str, Any] = {
     "generator_params": {},
     "input_folder_path": None,
 }
+
+# ---------------------------------------------------------------------------
+# Canonical configuration fingerprint
+# ---------------------------------------------------------------------------
+
+
+def config_fingerprint(state: dict[str, Any], base_dir: str | None = None) -> str:
+    """Return a stable identity for the result-producing TOML configuration."""
+    raw_output = str(state.get("output_base_path") or "")
+    if raw_output:
+        output_path = Path(raw_output)
+        if not output_path.is_absolute() and base_dir:
+            output_path = Path(base_dir) / output_path
+        output_text = str(output_path.resolve())
+    else:
+        output_text = ""
+
+    params = state.get("generator_params", {}) or {}
+    canonical = {
+        "output_base_path": output_text,
+        "seed": state.get("seed"),
+        "generative_models": sorted({str(v).strip().upper() for v in state.get("generative_models", []) if str(v).strip()}),
+        "rule_codes": sorted({str(v).strip().upper() for v in state.get("rule_codes", []) if str(v).strip()}),
+        "candidates": sorted(set(int(v) for v in state.get("candidates", []) or [])),
+        "voters": sorted(set(int(v) for v in state.get("voters", []) or [])),
+        "iterations": int(state.get("iterations", 1)),
+        "generator_params": {
+            str(model).strip().upper(): dict(sorted(values.items(), key=lambda item: str(item[0])))
+            for model, values in sorted(params.items(), key=lambda item: str(item[0]))
+            if isinstance(values, dict)
+        },
+        "input_folder_path": str(state.get("input_folder_path") or ""),
+    }
+    payload = json.dumps(canonical, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
 
 # ---------------------------------------------------------------------------
 # State → TOML
