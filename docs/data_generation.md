@@ -14,7 +14,7 @@ All generators are integrated via the `generative_models` key in `config/simulat
 | EUCLID\_3D | Euclidean Box (3D) |
 | EUCLID\_5D | Euclidean Box (5D) |
 | GAUSS | [Gaussian Well](https://francois-durand.github.io/svvamp/reference/preferences/generator_profile_gaussian_well.html) |
-| IANC | [Impartial, Anonymous & Neutral Culture](https://francois-durand.github.io/svvamp/reference/preferences/generator_profile_ianc.html) — ⚠️ known issues |
+| IANC | [Impartial, Anonymous & Neutral Culture](https://francois-durand.github.io/svvamp/reference/preferences/generator_profile_ianc.html) — Very high computational cost, to be used on low candidates number (<6) |
 | IC | [Impartial Culture](https://francois-durand.github.io/svvamp/reference/preferences/generator_profile_ic.html) |
 | LADDER | [Ladder](https://francois-durand.github.io/svvamp/reference/preferences/generator_profile_ladder.html) |
 | PERTURB | [Perturbed Culture](https://francois-durand.github.io/svvamp/reference/preferences/generator_profile_perturbed_culture.html) |

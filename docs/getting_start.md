@@ -40,29 +40,30 @@ The typical workflow is:
 2. run the simulation (data generation is handled automatically),
 3. inspect the results.
 
-The default example config lives in `config/simulation.toml`.
+An example config lives in `demo/getting_started/config.toml`. You can also try the following TOML file
 
 ### TOML config file
 
 ```toml
 [simulation]
 output_base_path = "data"
-generative_models = ["VMF_HC"]
+generative_models = ["UNI"]
 rule_codes = ["PLU1", "BORD", "SCHU"]
 candidates = [3, 14]
 voters = [11, 101]
 iterations = 10
-seed = 42
+seed = 161
 ```
 
 Copy this into a `simulation.toml` file and adjust as needed.
 
 ### Run the pipeline
+In a python file (in the same folder) use the following code. 
 
 ```python
 from vote_simulation.simulation.simulation import simulation_from_config
 
-simulation_from_config("config/simulation.toml")
+results = simulation_from_config("simulation.toml", reload=True, compute_metrics=True)
 ```
 ### Output structure
 
@@ -81,3 +82,19 @@ data/
 └── results/
     └── <MODEL>_v<VOTERS>_c<CANDIDATES>.parquet   ← series cache
 ```
+
+### Results
+
+You now can explore your results.
+
+```py
+#Matrix of dissimilarity 
+results.plot_mean_distance_matrix(row_param="n_voters", col_param="n_candidates")
+
+#Matrix of metrics 
+results..plot_metrics_rules_matrix(
+    stat="mean", save_path="results/metrics_rules_matrix.png"
+)
+```
+
+For detailled approach and exhaustive informations, see References and explore the demo folder of the github repo. 

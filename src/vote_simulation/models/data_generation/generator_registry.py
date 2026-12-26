@@ -1,11 +1,5 @@
 """Generator registry mapping short codes to svvamp GeneratorProfile factories.
 
-Usage examples:
-```python
-> from vote_simulation.models.data_generation.generator_registry import get_generator_builder
-> builder = get_generator_builder("UNI")
-> profile = builder(n_v=100, n_c=5, seed=42)
-```
 """
 
 from __future__ import annotations

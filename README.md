@@ -11,19 +11,11 @@ A simulation framework, built on top of [SVVAMP](https://github.com/francois-dur
 
 ## Features
 
-* **Simulation engine** — orchestrates a full experiment pipeline: for every combination of generative model × number of voters × number of candidates × iteration, it loads a cached election profile (or generates and persists a new one), applies every configured voting rule, and writes the results, all driven by a single TOML configuration file.
-* **Extensible voting rules registry** with a wide range of rules available out of the box:
-  * *Score-based*: Plurality, Borda, Approval, K-Approval, Range Voting, Majority Judgment, Veto, STAR
-  * *Elimination-based*: IRV, Two-Round, Baldwin, Nanson, Coombs, Bucklin, Iterated Bucklin, Exhaustive Ballot, IRV Average, IRV Duels
-  * *Condorcet-based*: Copeland, Maximin, Schulze, Kemeny, Ranked Pairs (Tideman), Slater, Split Cycle, Woodall, Young, Kim–Roush, Black, Dodgson, Condorcet-IRV variants, Smith-IRV, ICRV
-  * *Depth-function*, *Lp-distance*, *K-Random Poisson Approval*, and *random baseline* rules (random winner, random dictator)
-  * Custom rules can be registered with `register_rule(code, builder)`
-* **Tie / co-winner resolution** tailored to each rule family (score-based, elimination-based, Condorcet-based, ...).
-* **Extensible profile generator registry**, including Impartial Culture, Uniform, Euclidean Box, von Mises–Fisher (hypercircle/hypersphere), IANC, Ladder, Perturbed Culture, Spheroid, Unanimous, Uniform Few Rankings, Gaussian Well, and six R-backed Dirichlet Diffusion Dynamics (DDD) generators (requires R with the `MASS` and `randcorr` packages). Custom generators can be registered with `register_generator(code, builder)`.
-* **Winner-quality metrics** (social acceptability, utility/rank distributions, tie detection, ...), fully vectorised with NumPy.
-* **Result models and visualisation** — aggregate results across the whole parameter space, build scalar-metric pivot tables, and plot 2D/3D metric heatmaps, comparison grids, and distance matrices (Binary, Jaccard, or custom distances) between rules.
-* **Streamlit graphical interface** (`vote-sim-ui`) with tabs for configuration, data generation, simulation (with live progress/log streaming and job cancellation), and result exploration; runs simulations in a background thread so the UI stays responsive.
-* **Docker deployment** for lightweight production hosting (auto-restart, resource limits, git-based updates) — see [DEPLOY_DOCKER.md](DEPLOY_DOCKER.md).
+* **Simulation engine** — orchestrates a full experiment pipeline: for every combination of generative model × number of voters × number of candidates × iteration, it generates (or loads) a profile, applies every configured voting rule, and writes the results. Everything is controlled by a central TOML configuration file which ensure reproductibility.
+* **Extensible voting rules registry** with all availiable rules findable in the documentation and the possibility of adding some. 
+* **Extensible profile generator registry**, from either [SVVAMP](https://github.com/francois-durand/svvamp) or custom R profile generator. 
+* **Result models and visualisation** — aggregate results across the whole parameter space, build scalar-metric pivot tables, and plot 2D/3D metric heatmaps, comparison grids, and distance matrices between rules.
+* **Streamlit graphical interface** (`vote-sim-ui`) provides a visual interface to use the library. It can be strarted either from docker (for deployment), from the `just ui` command or from a bat file (for local windows use).
 
 ## Documentation
 
@@ -62,7 +54,7 @@ To set up for local development:
 
 ```bash
 # Clone your fork
-git clone git@github.com:your_username/vote_simulation.git
+git clone git@github.com:Ambraser/vote_simulation.git
 cd vote_simulation
 
 # Install dependencies (including dev/test/lint groups) into a local virtual env

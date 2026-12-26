@@ -4,7 +4,7 @@ All rules expose a `cowinners_` attribute. They are integrated via the `rule_cod
 
 ## Rule codes
 
-### Main rules
+### Rules
 
 | Code | Rule name | Brief description |
 |---|---|---|
@@ -43,15 +43,12 @@ All rules expose a `cowinners_` attribute. They are integrated via the `rule_cod
 | RANDOM_DICTATOR | Random Dictator | A random voter is picked and their top candidate is elected |
 | RANDOM_WINNER | Random Winner | A random candidate is picked uniformly |
 
-### Additional registered rules
-
-These rules are also available in the registry but less commonly used.
 
 | Code | Rule name |
 |---|---|
-| KEME | [Kemeny-Young](https://francois-durand.github.io/svvamp/reference/rules/rule_kemeny.html) — ⚠️ high computational cost |
+| KEME | [Kemeny-Young](https://francois-durand.github.io/svvamp/reference/rules/rule_kemeny.html) —  high computational cost |
 | KEME_LAZY | Kemeny-Young (lazy approximation) |
-| SLAT | [Slater's Method](https://francois-durand.github.io/svvamp/reference/rules/rule_slater.html) — ⚠️ high computational cost |
+| SLAT | [Slater's Method](https://francois-durand.github.io/svvamp/reference/rules/rule_slater.html) —  high computational cost |
 | SPCY | [Split Cycle](https://francois-durand.github.io/svvamp/reference/rules/rule_split_cycle.html) |
 | RPAR | [Ranked Pairs](https://francois-durand.github.io/svvamp/reference/rules/rule_ranked_pairs.html) |
 | SIRV | [Smith-IRV](https://francois-durand.github.io/svvamp/reference/rules/rule_smith_irv.html) |

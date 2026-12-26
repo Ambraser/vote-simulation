@@ -61,57 +61,14 @@ Application accessible sur:
 
 - Restart on crash: restart: unless-stopped
 - IP publique exposee: mapping ${VOTE_SIM_HOST_PORT:-8501}:8501 et ecoute Streamlit sur 0.0.0.0
-- Update depuis git: script deploy/update_from_git.sh
 - Limites ressources: mem_limit: 4g, cpus: 2.0, pids_limit: 256
 - Separation code/data: volume ./docker-data:/data
 - Commande executee dans le conteneur: vote-sim-ui
 - Healthcheck HTTP: /_stcore/health
 
-## 4) Mise a jour depuis git
-
-```bash
-./deploy/update_from_git.sh
-```
-
-Ce script:
-1. synchronise git (fetch + pull --ff-only)
-2. rebuild l image Docker
-3. redemarre le service
-
-Si tu utilises un port alternatif, relance ensuite avec la variable:
-
-```bash
-VOTE_SIM_HOST_PORT=8502 docker compose -f docker-compose.yml up -d vote-sim-ui
-```
-
-## 5) Donnees utilisateur
+## 4) Donnees
 
 - Le repertoire /data dans le conteneur est persistant via ./docker-data.
 - L application est preconfiguree avec VOTE_SIM_OUTPUT_BASE_PATH=/data.
 - Les resultats utilisateur survivent aux rebuilds/restarts.
 
-## 6) Verification et exploitation
-
-Etat des services:
-
-```bash
-docker compose -f docker-compose.yml ps
-```
-
-Logs:
-
-```bash
-docker compose -f docker-compose.yml logs -f vote-sim-ui
-```
-
-Arret:
-
-```bash
-docker compose -f docker-compose.yml down
-```
-
-## 7) Exposition internet
-
-1. Ouvrir le port publie (8501 par defaut, sinon celui de VOTE_SIM_HOST_PORT) dans firewall/NSG.
-2. Si reverse proxy (Nginx/Traefik), router vers localhost:<PORT_HOTE>.
-3. Recommande: mettre HTTPS au niveau reverse proxy.

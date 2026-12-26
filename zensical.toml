@@ -14,13 +14,13 @@ nav = [
     { "Data instance" = "models/data_instance.md" },
     { "Simulation results" = "models/simulation_results"},
     { "Total results" = "models/total_result.md"},
-    { "Distance" = "models/distance"} 
+#    { "Distance" = "models/distance"} 
   ] },
 
 
-  { "Usage" = "usage.md" },
+# { "Usage" = "usage.md" },
   { "Simulation workflow" = "simulation.md" },
-  { "Graphical interface" = "ui.md" },
+  { "User interface" = "ui.md" },
 ]
 
 [[project.theme.palette]]

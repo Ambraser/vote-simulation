@@ -1,7 +1,8 @@
 # Graphical interface
 
 `vote_simulation` ships a browser-based interface built with [Streamlit](https://streamlit.io/).
-It covers the full workflow — configuration, data generation, simulation, and result exploration — without writing any Python.
+It covers the full workflow — configuration, data generation, simulation, and result exploration — without writing any Python. 
+**It requires you to have clone the project on your computer**.
 
 ## Launch
 
@@ -18,10 +19,10 @@ You can also start it with a specific port:
 vote-sim-ui --server.port 8502
 ```
 
-Or directly with Streamlit:
+Or directly with Just:
 
 ```sh
-streamlit run src/vote_simulation/ui/app.py
+just ui
 ```
 
 ---

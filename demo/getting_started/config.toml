@@ -1,5 +1,5 @@
 [simulation]
-# Root directory for gen/ and sim_result/
+# Root directory for gen/ and sim_result/ folders (folders where are located the simulation files)
 output_base_path = "data"
 
 # Data generation models (codes registered in generator_registry)
@@ -11,8 +11,6 @@ generative_models = ["VMF_HC"]
 # -------------------------------------------------------------------
 
 # *** QUICK TEST SET (8 rules) ***
-# Note: PV-* codes (PV-IR, PV-BALD, etc.) are NOT registered in the rule registry
-# and would be silently skipped. Removed to avoid log spam and inflated results.
 rule_codes = [
     "PLU1", "HARE", "BORD", "COOM", "BALD", "COPE", "SCHU",
 ]
@@ -42,33 +40,3 @@ iterations = 1000
 
 # Seed for reproducibility
 seed = 42
-
-# ─────────────────────────────────────────────────────────────────
-# Optional per-model generator parameters
-# Keys must match the model code (uppercased).
-# ─────────────────────────────────────────────────────────────────
-
-# [generator_params.EUCLID]
-# box_dimensions = [1.0, 1.0]
-
-# [generator_params.GAUSS]
-# sigma = [1.0]
-
-# [generator_params.LADDER]
-# n_rungs = 21
-
-# [generator_params.SPHEROID]
-# stretching = 1.0
-
-# [generator_params.PERTURB]
-# theta = 0.1
-
-# [generator_params.UFR]
-# n_max_rankings = 4
-
-# [generator_params.VMF_HC]
-# vmf_concentration = 10.0
-
-# [generator_params.VMF_HS]
-# vmf_concentration = 10.0
-# stretching = 1.0
